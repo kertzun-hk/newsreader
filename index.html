@@ -613,11 +613,15 @@
         domain: 'bbc.co.uk/news',
         homepageUrl: 'https://www.bbc.co.uk/news',
         rssFeeds: [
+          'https://feeds.bbci.co.uk/news/rss.xml',
           'https://feeds.bbci.co.uk/news/uk/rss.xml',
+          'https://feeds.bbci.co.uk/news/england/rss.xml',
+          'https://feeds.bbci.co.uk/news/england/london/rss.xml',
           'https://feeds.bbci.co.uk/news/politics/rss.xml',
           'https://feeds.bbci.co.uk/news/business/rss.xml',
           'https://feeds.bbci.co.uk/news/world/rss.xml',
           'https://feeds.bbci.co.uk/news/technology/rss.xml',
+          'https://feeds.bbci.co.uk/news/science_and_environment/rss.xml',
           'https://feeds.bbci.co.uk/news/health/rss.xml'
         ],
         tagline: 'Breaking UK & world news from the British Broadcasting Corporation.',
@@ -1351,15 +1355,20 @@
       const doc = new DOMParser().parseFromString(trimmed, 'text/html');
       const seen = new Set();
       Array.from(doc.querySelectorAll('a[href]')).forEach((a, idx) => {
-        const text = (a.textContent || '').replace(/\s+/g, ' ').trim();
+        // Clean hidden accessibility spans (common in BBC & Guardian cards)
+        const clone = a.cloneNode(true);
+        clone.querySelectorAll('.sr-only, .visually-hidden, [aria-hidden="true"], svg').forEach((el) => el.remove());
+        const text = (clone.textContent || '').replace(/\s+/g, ' ').trim();
         let href = (a.getAttribute('href') || '').trim();
-        if (text.length < 22 || seen.has(text.toLowerCase())) return;
-        if (/^(sign in|subscribe|cookie|privacy|terms|contact|about|menu|search|skip to)/i.test(text)) return;
+        if (text.length < 20 || seen.has(text.toLowerCase())) return;
+        if (/^(sign in|subscribe|cookie|privacy|terms|contact|about|menu|search|skip to|watch live|listen live)/i.test(text)) return;
         if (href.startsWith('/')) {
           const base = new URL(src.homepageUrl);
           href = `${base.origin}${href}`;
         }
         if (!href.startsWith('http')) return;
+        // Filter out non-article navigation links for BBC
+        if (sourceId === 'bbc' && !/\/news\/(articles|live|uk|world|business|politics|technology|health|science|england)/i.test(href)) return;
         seen.add(text.toLowerCase());
         extracted.push({
           id: `html-${sourceId}-${idx}-${Date.now()}`,
@@ -1387,6 +1396,13 @@
         async () => {
           const res = await fetch(`https://corsproxy.io/?${encodeURIComponent(targetUrl)}`);
           if (!res.ok) throw new Error('corsproxy failed');
+          const text = await res.text();
+          if (!text || text.length < 150) throw new Error('short response');
+          return text;
+        },
+        async () => {
+          const res = await fetch(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`);
+          if (!res.ok) throw new Error('codetabs failed');
           const text = await res.text();
           if (!text || text.length < 150) throw new Error('short response');
           return text;
@@ -1418,10 +1434,10 @@
       let addedCount = 0;
 
       try {
-        // 1. Fetch all configured RSS feeds via rss2json (count=50) + raw XML fallback
+        // 1. Fetch all configured RSS feeds via rss2json (without count param which BBC rejects) + direct XML proxy fallback
         const feedTasks = src.rssFeeds.map(async (feedUrl) => {
           try {
-            const apiUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feedUrl)}&count=50`;
+            const apiUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feedUrl)}`;
             const res = await fetch(apiUrl);
             if (res.ok) {
               const json = await res.json();
