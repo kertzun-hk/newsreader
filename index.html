@@ -1,0 +1,1870 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Global Pulse — Regional News Reader &amp; Weather Hub</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class'
+    };
+  </script>
+  <!-- Load Inter & Merriweather Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .font-serif-editorial {
+      font-family: 'Merriweather', Georgia, serif;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-stone-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 antialiased min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- Top Navigation & Today's Weather Bar -->
+  <header class="sticky top-0 z-30 bg-white/95 dark:bg-zinc-900/95 backdrop-blur border-b border-stone-200 dark:border-zinc-800 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-2.5">
+      <!-- Brand / Home Button -->
+      <div class="flex items-center gap-3 shrink-0">
+        <button
+          id="brandHomeBtn"
+          type="button"
+          class="flex items-center gap-3 text-left group cursor-pointer"
+          title="Return to Region Selection"
+        >
+          <div class="w-10 h-10 rounded-xl bg-zinc-900 dark:bg-indigo-600 text-white flex items-center justify-center shadow-sm group-hover:bg-indigo-600 dark:group-hover:bg-indigo-500 transition shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-lg sm:text-xl font-bold tracking-tight text-zinc-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">Global Pulse</h1>
+              <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-stone-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border border-stone-200 dark:border-zinc-700">
+                World Reader
+              </span>
+            </div>
+            <p id="headerSubtitle" class="text-xs text-zinc-500 dark:text-zinc-400">Select a region to begin reading</p>
+          </div>
+        </button>
+      </div>
+
+      <!-- Today's Weather Widget Pill + Theme Toggle + Saved Bookmarks -->
+      <div class="flex flex-wrap items-center gap-2 max-w-full">
+        <!-- Today's Weather Pill (Click to Open Hourly to Midnight + 10-Day Forecast) -->
+        <div class="inline-flex items-center rounded-2xl bg-sky-50/90 dark:bg-sky-950/50 border border-sky-200/80 dark:border-sky-800/70 p-1 shadow-2xs max-w-full overflow-hidden">
+          <button
+            id="weatherTriggerBtn"
+            type="button"
+            class="flex items-center gap-2 px-2.5 py-1.5 rounded-xl hover:bg-sky-100/80 dark:hover:bg-sky-900/60 transition text-left cursor-pointer shrink-0"
+            title="Click to view hourly forecast to midnight and 10-day forecast"
+          >
+            <span id="weatherTodayIcon" class="text-lg leading-none">⛅</span>
+            <div class="leading-tight">
+              <div class="flex items-center gap-1">
+                <span id="weatherTodayTemp" class="text-xs sm:text-sm font-bold text-sky-950 dark:text-sky-100">--°C</span>
+                <span class="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.2 rounded bg-sky-200/70 dark:bg-sky-800/80 text-sky-900 dark:text-sky-200">
+                  Forecast
+                </span>
+              </div>
+              <p id="weatherTodayDesc" class="text-[11px] text-sky-800 dark:text-sky-300 truncate max-w-[100px] sm:max-w-[130px]">Loading...</p>
+            </div>
+          </button>
+
+          <!-- Precise GPS Location Button -->
+          <button
+            id="detectLocationHeaderBtn"
+            type="button"
+            class="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-900 dark:text-sky-200 bg-white/80 dark:bg-zinc-800/90 hover:bg-white dark:hover:bg-zinc-700 border border-sky-200/80 dark:border-zinc-700 rounded-xl px-2 py-1.5 mx-0.5 transition cursor-pointer shrink-0"
+            title="Use current GPS location for precise local weather (e.g., Kingston upon Thames)"
+          >
+            <svg id="locationPinIcon" class="w-3.5 h-3.5 text-rose-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            <span class="hidden md:inline">GPS</span>
+          </button>
+
+          <!-- Quick City Selector -->
+          <select
+            id="weatherCitySelect"
+            aria-label="Select weather city"
+            class="text-xs font-medium text-sky-950 dark:text-sky-100 bg-transparent border-l border-sky-200/80 dark:border-sky-800/70 pl-2 pr-1 py-1.5 focus:outline-none cursor-pointer max-w-[125px] sm:max-w-[155px] truncate"
+          >
+            <option value="custom" class="hidden dark:bg-zinc-900">📍 My Location</option>
+            <option value="london" class="dark:bg-zinc-900">🇬🇧 London</option>
+            <option value="hk" class="dark:bg-zinc-900">🇭🇰 Hong Kong</option>
+            <option value="tokyo" class="dark:bg-zinc-900">🇯🇵 Tokyo</option>
+            <option value="seoul" class="dark:bg-zinc-900">🇰🇷 Seoul</option>
+            <option value="nyc" class="dark:bg-zinc-900">🇺🇸 New York</option>
+          </select>
+
+          <!-- Quick Weather Source Switcher Pill -->
+          <button
+            id="weatherSourceHeaderBtn"
+            type="button"
+            class="inline-flex items-center gap-1 text-[11px] font-semibold text-white bg-sky-900 dark:bg-sky-700 hover:bg-sky-800 dark:hover:bg-sky-600 rounded-xl px-2.5 py-1.5 ml-1 transition cursor-pointer shrink-0 whitespace-nowrap"
+            title="Switch weather source between Open-Meteo and UK Met Office"
+          >
+            <span id="weatherSourceHeaderLabel">Open-Meteo</span>
+          </button>
+        </div>
+
+        <!-- Dark / Light Theme Toggle -->
+        <button
+          id="themeToggleBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-semibold border border-stone-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 hover:bg-stone-100 dark:hover:bg-zinc-700 transition cursor-pointer shrink-0"
+          title="Switch between Dark and Light theme"
+        >
+          <span id="themeToggleIcon">☀️</span>
+          <span id="themeToggleLabel" class="hidden sm:inline">Light</span>
+        </button>
+
+        <!-- Saved Bookmarks Button -->
+        <button
+          id="openSavedModalBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs sm:text-sm font-medium border border-stone-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 hover:bg-stone-100 dark:hover:bg-zinc-700 transition cursor-pointer shrink-0"
+        >
+          <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+          </svg>
+          <span class="hidden sm:inline">Saved</span>
+          <span id="savedCountBadge" class="px-1.5 py-0.2 text-xs rounded-full bg-stone-200 dark:bg-zinc-700 text-zinc-800 dark:text-zinc-100 font-semibold">0</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Step Breadcrumb Progress Bar -->
+    <div class="border-t border-stone-100 dark:border-zinc-800 bg-stone-50/90 dark:bg-zinc-900/90">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
+        <nav aria-label="Reader Steps" class="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm whitespace-nowrap">
+          <button id="crumbStep1" type="button" class="font-semibold text-zinc-900 dark:text-white px-2.5 py-1 rounded-lg bg-white dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 shadow-2xs cursor-pointer">
+            1. Select Region
+          </button>
+          <span id="crumbArrow1" class="text-zinc-400 dark:text-zinc-500 hidden">›</span>
+          <button id="crumbStep2" type="button" class="hidden font-medium text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white px-2.5 py-1 rounded-lg hover:bg-white dark:hover:bg-zinc-800 transition cursor-pointer">
+            2. Select News Source
+          </button>
+          <span id="crumbArrow2" class="text-zinc-400 dark:text-zinc-500 hidden">›</span>
+          <span id="crumbStep3" class="hidden font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200 dark:border-indigo-800 px-2.5 py-1 rounded-lg">
+            3. News Headings
+          </span>
+        </nav>
+
+        <button id="globalBackBtn" type="button" class="hidden inline-flex items-center gap-1 text-xs font-semibold text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white px-2.5 py-1 rounded-lg hover:bg-stone-200/70 dark:hover:bg-zinc-800 transition cursor-pointer shrink-0">
+          ← Back
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Stage -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- ==================== STEP 1: SELECT REGION ==================== -->
+    <section id="step1View" class="space-y-6">
+      <div class="max-w-2xl space-y-1.5">
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+          Step 1 of 3
+        </span>
+        <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">Choose a News Region</h2>
+        <p class="text-sm sm:text-base text-zinc-500 dark:text-zinc-400">
+          Select a region below to browse its major newspapers and broadcasters.
+        </p>
+      </div>
+
+      <div id="regionCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+        <!-- Region cards injected via JS -->
+      </div>
+    </section>
+
+    <!-- ==================== STEP 2: SELECT NEWS SOURCE ==================== -->
+    <section id="step2View" class="hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-stone-200 dark:border-zinc-800 pb-5">
+        <div class="space-y-1.5">
+          <div class="flex items-center gap-2">
+            <button id="step2BackBtn" type="button" class="inline-flex items-center gap-1 text-xs font-semibold text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white bg-white dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 px-2.5 py-1 rounded-lg shadow-2xs transition cursor-pointer">
+              ← Change Region
+            </button>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+              Step 2 of 3
+            </span>
+          </div>
+          <h2 id="step2RegionTitle" class="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">Select News Source</h2>
+          <p id="step2RegionDesc" class="text-sm text-zinc-500 dark:text-zinc-400">Choose a publication to load all of its latest news headings.</p>
+        </div>
+      </div>
+
+      <div id="sourceCardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+        <!-- Source cards injected via JS -->
+      </div>
+    </section>
+
+    <!-- ==================== STEP 3: NEWS HEADINGS FOR SELECTED SOURCE ==================== -->
+    <section id="step3View" class="hidden space-y-6">
+      <!-- Source Header Banner -->
+      <div class="bg-white dark:bg-zinc-900 rounded-2xl border border-stone-200 dark:border-zinc-800 p-5 sm:p-6 shadow-xs space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="space-y-1.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="step3BackBtn" type="button" class="inline-flex items-center gap-1 text-xs font-semibold text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white bg-stone-100 dark:bg-zinc-800 hover:bg-stone-200 dark:hover:bg-zinc-700 px-2.5 py-1 rounded-lg transition cursor-pointer">
+                ← All Sources in Region
+              </button>
+              <span id="step3RegionPill" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-stone-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300"></span>
+              <span id="step3PaywallBadge" class="hidden px-2.5 py-0.5 rounded-full text-xs font-semibold bg-pink-50 dark:bg-pink-950/70 text-pink-800 dark:text-pink-300 border border-pink-200 dark:border-pink-800">
+                Financial Times → Redirects via removepaywall.co
+              </span>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 pt-1">
+              <h2 id="step3SourceTitle" class="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900 dark:text-white"></h2>
+              <span id="step3HeadingCountBadge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                0 Headings
+              </span>
+            </div>
+            <p id="step3SourceHint" class="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400">
+              Click any news heading below to redirect directly to the article webpage.
+            </p>
+          </div>
+
+          <!-- Toolbar: Search, Sort (Latest on top), Density, Import & Refresh -->
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="relative flex-1 sm:w-52">
+              <svg class="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1010.5 18a7.5 7.5 0 006.15-3.35z" />
+              </svg>
+              <input
+                id="headingSearchInput"
+                type="search"
+                placeholder="Filter headings..."
+                class="w-full pl-9 pr-3 py-2 text-sm bg-stone-100 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 rounded-xl focus:outline-none focus:bg-white dark:focus:bg-zinc-900 focus:border-zinc-400 transition"
+              />
+            </div>
+
+            <!-- Sort Headings Button (Default: Latest first) -->
+            <button
+              id="sortHeadingsBtn"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-stone-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 hover:bg-stone-100 dark:hover:bg-zinc-700 transition cursor-pointer"
+              title="Sort news headings by time (Latest on top) or alphabetically"
+            >
+              <svg class="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12" />
+              </svg>
+              <span id="sortHeadingsLabel">Sort: Latest</span>
+            </button>
+
+            <!-- Compact / Detailed View Toggle -->
+            <div class="inline-flex rounded-xl border border-stone-200 dark:border-zinc-700 bg-stone-100 dark:bg-zinc-800 p-0.5">
+              <button
+                id="viewDetailedBtn"
+                type="button"
+                class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-2xs transition cursor-pointer"
+              >
+                Detailed
+              </button>
+              <button
+                id="viewCompactBtn"
+                type="button"
+                class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white transition cursor-pointer"
+              >
+                Compact List
+              </button>
+            </div>
+
+            <!-- Dedicated FT Reader Hub Button (Visible only for Financial Times) -->
+            <a
+              id="ftReaderHubBtn"
+              href="https://thriving-llama-a8ec32.netlify.app/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-pink-700 text-white hover:bg-pink-800 transition shadow-xs"
+            >
+              <span>Open FT Reader Hub</span>
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+              </svg>
+            </a>
+
+            <!-- Refresh Live Headings Button -->
+            <button
+              id="refreshSourceBtn"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-zinc-900 dark:bg-indigo-600 text-white hover:bg-zinc-800 dark:hover:bg-indigo-500 transition cursor-pointer"
+            >
+              <svg id="refreshSourceIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              <span id="refreshSourceLabel">Fetch More Live</span>
+            </button>
+
+            <!-- Visit Source Homepage Link -->
+            <a
+              id="step3HomepageLink"
+              href="#"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-stone-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 hover:bg-stone-50 dark:hover:bg-zinc-700 transition"
+            >
+              <span>Homepage</span>
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+              </svg>
+            </a>
+          </div>
+        </div>
+
+        <!-- Live Fetch Status Strip -->
+        <div id="liveFetchStatus" class="hidden text-xs px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 flex items-center justify-between gap-2">
+          <span id="liveFetchStatusText"></span>
+          <button id="openImportModalBtn" type="button" class="underline font-semibold hover:text-emerald-950 dark:hover:text-emerald-200 cursor-pointer shrink-0">
+            Paste HTML/RSS Feed
+          </button>
+        </div>
+      </div>
+
+      <!-- Headings List Container -->
+      <div id="headingsListContainer" class="space-y-3">
+        <!-- Headline rows injected via JS -->
+      </div>
+
+      <!-- Empty Filter State -->
+      <div id="headingsEmptyState" class="hidden bg-white dark:bg-zinc-900 rounded-2xl border border-stone-200 dark:border-zinc-800 p-10 text-center space-y-3">
+        <p class="text-base font-semibold text-zinc-900 dark:text-white">No matching news headings found</p>
+        <p class="text-sm text-zinc-500 dark:text-zinc-400">Try clearing your search filter to view all headings from this publication.</p>
+        <button id="clearHeadingSearchBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-zinc-900 dark:bg-indigo-600 text-white hover:bg-zinc-800 transition cursor-pointer">
+          Clear Filter
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== WEATHER FORECAST MODAL (HOURLY TO MIDNIGHT + 10-DAY) ==================== -->
+  <div id="weatherModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-zinc-950/60 backdrop-blur-xs p-3 sm:p-6 flex items-center justify-center" role="dialog" aria-modal="true">
+    <div class="bg-white dark:bg-zinc-900 w-full max-w-3xl rounded-3xl border border-stone-200 dark:border-zinc-800 shadow-2xl overflow-hidden my-auto">
+      <!-- Weather Modal Header -->
+      <div class="bg-gradient-to-r from-sky-900 via-sky-800 to-indigo-900 text-white p-5 sm:p-6 flex items-start justify-between gap-4">
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-sky-200">Live Weather &amp; Forecast</span>
+            <span id="modalWeatherSourceBadge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white/15 text-white border border-white/20">
+              Open-Meteo
+            </span>
+          </div>
+          <h3 id="weatherModalCityTitle" class="text-xl sm:text-2xl font-bold flex items-center gap-2">
+            <span>London, United Kingdom</span>
+          </h3>
+          <p id="weatherModalUpdated" class="text-xs text-sky-200">Updated just now</p>
+
+          <!-- Weather Data Source Switcher + GPS Location Button -->
+          <div class="pt-2 flex flex-wrap items-center gap-2">
+            <div class="inline-flex items-center rounded-xl bg-black/25 p-1 border border-white/15">
+              <button
+                id="sourceOpenMeteoBtn"
+                type="button"
+                class="px-3 py-1 rounded-lg text-xs font-semibold bg-white text-sky-950 shadow-xs transition cursor-pointer"
+              >
+                Open-Meteo
+              </button>
+              <button
+                id="sourceMetOfficeBtn"
+                type="button"
+                class="px-3 py-1 rounded-lg text-xs font-medium text-sky-100 hover:text-white transition cursor-pointer"
+              >
+                Met Office (UKMO)
+              </button>
+            </div>
+
+            <button
+              id="detectLocationModalBtn"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-500/90 hover:bg-rose-500 text-white border border-rose-400/50 transition cursor-pointer"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              <span>Use My GPS Location</span>
+            </button>
+
+            <a
+              id="metOfficeDirectLink"
+              href="https://www.metoffice.gov.uk/weather/forecast"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="hidden text-xs font-medium text-sky-200 hover:text-white underline"
+            >
+              Open Met Office Site ↗
+            </a>
+          </div>
+        </div>
+
+        <button id="closeWeatherModalBtn" type="button" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition cursor-pointer shrink-0" title="Close forecast">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Weather Modal Body -->
+      <div class="p-5 sm:p-6 space-y-6 max-h-[78vh] overflow-y-auto">
+        <!-- Current Conditions Summary Row -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="p-3.5 rounded-2xl bg-sky-50 dark:bg-sky-950/50 border border-sky-100 dark:border-sky-800/70">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-sky-700 dark:text-sky-300">Current</span>
+            <div class="flex items-center gap-2 mt-1">
+              <span id="modalCurrentIcon" class="text-2xl">⛅</span>
+              <span id="modalCurrentTemp" class="text-2xl font-bold text-zinc-900 dark:text-white">--°C</span>
+            </div>
+            <p id="modalCurrentCondition" class="text-xs text-zinc-600 dark:text-zinc-400 mt-0.5">--</p>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-stone-50 dark:bg-zinc-800/80 border border-stone-200/80 dark:border-zinc-700">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Feels Like</span>
+            <div id="modalFeelsLike" class="text-2xl font-bold text-zinc-900 dark:text-white mt-1">--°C</div>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Apparent temp</p>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-stone-50 dark:bg-zinc-800/80 border border-stone-200/80 dark:border-zinc-700">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Wind Speed</span>
+            <div id="modalWindSpeed" class="text-2xl font-bold text-zinc-900 dark:text-white mt-1">-- km/h</div>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Surface gust</p>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-stone-50 dark:bg-zinc-800/80 border border-stone-200/80 dark:border-zinc-700">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Humidity</span>
+            <div id="modalHumidity" class="text-2xl font-bold text-zinc-900 dark:text-white mt-1">--%</div>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Relative humidity</p>
+          </div>
+        </div>
+
+        <!-- Hourly Forecast Through Midnight (00:00) -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Hourly Forecast Through Midnight (00:00)</h4>
+            <span id="hourlyRangeCaption" class="text-xs text-zinc-400">Now → 00:00</span>
+          </div>
+          <div id="hourlyForecastGrid" class="flex items-stretch gap-2.5 overflow-x-auto pb-2">
+            <!-- Populated dynamically via JS -->
+          </div>
+        </div>
+
+        <!-- 10-Day Extended Forecast -->
+        <div class="space-y-2.5">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">10-Day Extended Forecast</h4>
+          <div id="dailyForecastList" class="divide-y divide-stone-100 dark:divide-zinc-800 border border-stone-200 dark:border-zinc-800 rounded-2xl overflow-hidden bg-white dark:bg-zinc-900">
+            <!-- Populated dynamically via JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Weather Modal Footer -->
+      <div class="px-5 py-3.5 border-t border-stone-200 dark:border-zinc-800 bg-stone-50 dark:bg-zinc-900/90 flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
+        <span id="weatherModalFooterSource">Weather data via Open-Meteo API</span>
+        <button id="weatherModalDoneBtn" type="button" class="px-4 py-1.5 rounded-xl font-semibold bg-zinc-900 dark:bg-indigo-600 text-white hover:bg-zinc-800 transition cursor-pointer">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SAVED BOOKMARKS MODAL ==================== -->
+  <div id="savedModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-zinc-950/60 backdrop-blur-xs p-3 sm:p-6 flex items-center justify-center" role="dialog" aria-modal="true">
+    <div class="bg-white dark:bg-zinc-900 w-full max-w-2xl rounded-2xl border border-stone-200 dark:border-zinc-800 shadow-2xl overflow-hidden my-auto">
+      <div class="px-5 py-4 border-b border-stone-200 dark:border-zinc-800 bg-stone-50 dark:bg-zinc-800/80 flex items-center justify-between">
+        <h3 class="text-base font-bold text-zinc-900 dark:text-white">Saved News Headings</h3>
+        <button id="closeSavedModalBtn" type="button" class="p-1.5 rounded-xl border border-stone-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-stone-100 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="savedModalList" class="p-5 max-h-[65vh] overflow-y-auto divide-y divide-stone-100 dark:divide-zinc-800">
+        <!-- Saved headings injected dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== IMPORT RAW HTML / RSS MODAL ==================== -->
+  <div id="importModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-zinc-950/60 backdrop-blur-xs p-3 sm:p-6 flex items-center justify-center" role="dialog" aria-modal="true">
+    <div class="bg-white dark:bg-zinc-900 w-full max-w-xl rounded-2xl border border-stone-200 dark:border-zinc-800 shadow-2xl overflow-hidden my-auto p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-stone-200 dark:border-zinc-800 pb-3">
+        <h3 class="text-base font-bold text-zinc-900 dark:text-white">Import Raw HTML or RSS Feed</h3>
+        <button id="closeImportModalBtn" type="button" class="p-1.5 rounded-xl border border-stone-200 dark:border-zinc-700 text-zinc-500 hover:text-zinc-900 dark:hover:text-white cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <p class="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
+        Paste page source (<code class="bg-stone-100 dark:bg-zinc-800 px-1 rounded">Ctrl+U</code>) or RSS XML from the current news publication to extract all headlines directly into this list.
+      </p>
+      <textarea
+        id="importFeedTextarea"
+        rows="7"
+        placeholder="Paste HTML source or RSS XML here..."
+        class="w-full rounded-xl border border-stone-200 dark:border-zinc-700 bg-stone-50 dark:bg-zinc-800 p-3 text-xs font-mono text-zinc-800 dark:text-zinc-100 focus:outline-none focus:border-indigo-500"
+      ></textarea>
+      <div class="flex items-center justify-end gap-2">
+        <button id="cancelImportBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold border border-stone-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200 hover:bg-stone-100 dark:hover:bg-zinc-800 cursor-pointer">
+          Cancel
+        </button>
+        <button id="runImportBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-500 cursor-pointer">
+          Extract Headings
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="border-t border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+      <p>Global Pulse — Regional News Reader &amp; Weather Forecast Hub</p>
+      <p>Financial Times articles automatically route via <span class="font-mono text-zinc-700 dark:text-zinc-300">removepaywall.co</span></p>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * 1. Regions Configuration
+     */
+    const REGIONS = {
+      uk: {
+        id: 'uk',
+        name: 'United Kingdom',
+        flag: '🇬🇧',
+        description: 'British politics, Westminster policy, economy & national affairs',
+        sourceIds: ['guardian', 'bbc']
+      },
+      hk: {
+        id: 'hk',
+        name: 'Hong Kong',
+        flag: '🇭🇰',
+        description: 'Local dispatches, Greater Bay Area developments & overseas diaspora news',
+        sourceIds: ['pulsehk', 'icable']
+      },
+      jp: {
+        id: 'jp',
+        name: 'Japan',
+        flag: '🇯🇵',
+        description: 'NHK News Web Easy — accessible Japanese reporting with English translations',
+        sourceIds: ['nhk']
+      },
+      kr: {
+        id: 'kr',
+        name: 'South Korea',
+        flag: '🇰🇷',
+        description: 'Seoul markets, technology, diplomacy & domestic policy',
+        sourceIds: ['koreatimes', 'koreaherald', 'yna']
+      },
+      asia: {
+        id: 'asia',
+        name: 'China & Asia Business',
+        flag: '🌏',
+        description: 'Nikkei Chinese — regional supply chains, trade & industrial strategy',
+        sourceIds: ['nikkei']
+      },
+      world: {
+        id: 'world',
+        name: 'Global Markets & World',
+        flag: '🌐',
+        description: 'Financial Times (via removepaywall.co) & CNBC World business coverage',
+        sourceIds: ['ft', 'cnbc']
+      }
+    };
+
+    /**
+     * 2. News Sources Configuration (with Multi-RSS & Homepage Scraping Endpoints)
+     */
+    const SOURCES = {
+      guardian: {
+        id: 'guardian',
+        name: 'The Guardian UK',
+        region: 'uk',
+        domain: 'theguardian.com/uk',
+        homepageUrl: 'https://www.theguardian.com/uk',
+        rssFeeds: [
+          'https://www.theguardian.com/uk/rss',
+          'https://www.theguardian.com/politics/rss',
+          'https://www.theguardian.com/uk/business/rss'
+        ],
+        tagline: 'Independent British journalism, politics, economics & investigative reporting.',
+        badgeClass: 'bg-blue-50 text-blue-800 border border-blue-200 dark:bg-blue-950/70 dark:text-blue-300 dark:border-blue-800',
+        dotClass: 'bg-blue-600'
+      },
+      bbc: {
+        id: 'bbc',
+        name: 'BBC News UK',
+        region: 'uk',
+        domain: 'bbc.co.uk/news',
+        homepageUrl: 'https://www.bbc.co.uk/news',
+        rssFeeds: [
+          'https://feeds.bbci.co.uk/news/uk/rss.xml',
+          'https://feeds.bbci.co.uk/news/politics/rss.xml',
+          'https://feeds.bbci.co.uk/news/business/rss.xml'
+        ],
+        tagline: 'Breaking UK & world news from the British Broadcasting Corporation.',
+        badgeClass: 'bg-red-50 text-red-800 border border-red-200 dark:bg-red-950/70 dark:text-red-300 dark:border-red-800',
+        dotClass: 'bg-red-600'
+      },
+      pulsehk: {
+        id: 'pulsehk',
+        name: 'Pulse HK News',
+        region: 'hk',
+        domain: 'pulsehknews.com',
+        homepageUrl: 'https://pulsehknews.com/',
+        rssFeeds: ['https://pulsehknews.com/feed/'],
+        tagline: 'In-depth reporting on Hong Kong affairs, diaspora communities & international policy.',
+        badgeClass: 'bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-800',
+        dotClass: 'bg-amber-600'
+      },
+      icable: {
+        id: 'icable',
+        name: 'i-Cable News (有線新聞)',
+        region: 'hk',
+        domain: 'i-cable.com',
+        homepageUrl: 'https://www.i-cable.com/category/%e6%96%b0%e8%81%9e%e8%b3%87%e8%a8%8a',
+        rssFeeds: ['https://www.i-cable.com/feed/'],
+        tagline: '24-hour Hong Kong television news, local economy, healthcare & Greater Bay Area coverage.',
+        badgeClass: 'bg-sky-50 text-sky-800 border border-sky-200 dark:bg-sky-950/70 dark:text-sky-300 dark:border-sky-800',
+        dotClass: 'bg-sky-600'
+      },
+      nhk: {
+        id: 'nhk',
+        name: 'NHK News Web Easy',
+        region: 'jp',
+        domain: 'news.web.nhk/news/easy',
+        homepageUrl: 'https://news.web.nhk/news/easy/',
+        rssFeeds: [
+          'https://www3.nhk.or.jp/rss/news/cat0.xml',
+          'https://www3.nhk.or.jp/rss/news/cat5.xml'
+        ],
+        tagline: 'Japan public broadcaster news written in accessible Japanese with English translations.',
+        badgeClass: 'bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800',
+        dotClass: 'bg-emerald-600'
+      },
+      koreatimes: {
+        id: 'koreatimes',
+        name: 'The Korea Times',
+        region: 'kr',
+        domain: 'koreatimes.co.kr',
+        homepageUrl: 'https://www.koreatimes.co.kr/?edition=international',
+        rssFeeds: [
+          'https://www.koreatimes.co.kr/www/rss/rss.xml',
+          'https://www.koreatimes.co.kr/www/rss/biz.xml'
+        ],
+        tagline: 'South Korea’s oldest independent English-language daily covering Seoul politics & business.',
+        badgeClass: 'bg-indigo-50 text-indigo-800 border border-indigo-200 dark:bg-indigo-950/70 dark:text-indigo-300 dark:border-indigo-800',
+        dotClass: 'bg-indigo-600'
+      },
+      koreaherald: {
+        id: 'koreaherald',
+        name: 'The Korea Herald',
+        region: 'kr',
+        domain: 'koreaherald.com',
+        homepageUrl: 'https://www.koreaherald.com/',
+        rssFeeds: ['https://www.koreaherald.com/rss/020000000000.xml'],
+        tagline: 'Leading Korean English-language newspaper focusing on tech, K-industry & diplomacy.',
+        badgeClass: 'bg-purple-50 text-purple-800 border border-purple-200 dark:bg-purple-950/70 dark:text-purple-300 dark:border-purple-800',
+        dotClass: 'bg-purple-600'
+      },
+      yna: {
+        id: 'yna',
+        name: 'Yonhap News Agency',
+        region: 'kr',
+        domain: 'en.yna.co.kr',
+        homepageUrl: 'https://en.yna.co.kr/',
+        rssFeeds: [
+          'https://en.yna.co.kr/RSS/news.xml',
+          'https://en.yna.co.kr/RSS/economy.xml'
+        ],
+        tagline: 'South Korea’s national wire service delivering fast-breaking market & peninsula updates.',
+        badgeClass: 'bg-cyan-50 text-cyan-800 border border-cyan-200 dark:bg-cyan-950/70 dark:text-cyan-300 dark:border-cyan-800',
+        dotClass: 'bg-cyan-600'
+      },
+      nikkei: {
+        id: 'nikkei',
+        name: 'Nikkei Chinese (日經中文網)',
+        region: 'asia',
+        domain: 'zh.cn.nikkei.com',
+        homepageUrl: 'https://zh.cn.nikkei.com/',
+        rssFeeds: ['https://zh.cn.nikkei.com/rss.html'],
+        tagline: 'Nikkei’s Chinese-language edition analyzing Asian supply chains, trade & corporate strategy.',
+        badgeClass: 'bg-orange-50 text-orange-800 border border-orange-200 dark:bg-orange-950/70 dark:text-orange-300 dark:border-orange-800',
+        dotClass: 'bg-orange-600'
+      },
+      ft: {
+        id: 'ft',
+        name: 'Financial Times',
+        region: 'world',
+        domain: 'ft.com → removepaywall.co',
+        homepageUrl: 'https://www.ft.com/',
+        rssFeeds: [
+          'https://www.ft.com/rss/home',
+          'https://www.ft.com/world?format=rss',
+          'https://www.ft.com/markets?format=rss',
+          'https://www.ft.com/companies?format=rss'
+        ],
+        tagline: 'Global financial & economic journalism — all links automatically route via removepaywall.co.',
+        badgeClass: 'bg-pink-50 text-pink-900 border border-pink-200 dark:bg-pink-950/70 dark:text-pink-300 dark:border-pink-800',
+        dotClass: 'bg-pink-600'
+      },
+      cnbc: {
+        id: 'cnbc',
+        name: 'CNBC World',
+        region: 'world',
+        domain: 'cnbc.com/world',
+        homepageUrl: 'https://www.cnbc.com/world/?region=world',
+        rssFeeds: [
+          'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100727362',
+          'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=19854910'
+        ],
+        tagline: 'Real-time global market coverage, Wall Street movers, AI & central bank news.',
+        badgeClass: 'bg-teal-50 text-teal-800 border border-teal-200 dark:bg-teal-950/70 dark:text-teal-300 dark:border-teal-800',
+        dotClass: 'bg-teal-600'
+      }
+    };
+
+    /**
+     * 3. Curated Headlines Across All 11 Sources (with ISO timestamps for Latest-first sorting)
+     */
+    const CURATED_ARTICLES = [
+      // --- THE GUARDIAN UK ---
+      { id: 'uk-g-1', sourceId: 'guardian', category: 'UK Security', timestamp: Date.now() - 1000 * 60 * 15, date: '15m ago', headline: 'UK urgently investigating claims passport details of royals and ex-PMs have been exposed in hack', url: 'https://www.theguardian.com/uk' },
+      { id: 'uk-g-2', sourceId: 'guardian', category: 'Utilities', timestamp: Date.now() - 1000 * 60 * 42, date: '42m ago', headline: '‘Disgraceful’: Thames Water has spent £438m on fighting temporary nationalisation', url: 'https://www.theguardian.com/uk' },
+      { id: 'uk-g-3', sourceId: 'guardian', category: 'UK Economy', timestamp: Date.now() - 1000 * 60 * 75, date: '1h ago', headline: 'UK economy stalled in October as consumers faced higher energy costs, official figures show', url: 'https://www.theguardian.com/uk' },
+      { id: 'uk-g-4', sourceId: 'guardian', category: 'Defence', timestamp: Date.now() - 1000 * 60 * 110, date: '2h ago', headline: 'BAE Systems wins £3.9bn defence deal with RAF weeks after revealing job cut plans', url: 'https://www.theguardian.com/uk' },
+      { id: 'uk-g-5', sourceId: 'guardian', category: 'Westminster', timestamp: Date.now() - 1000 * 60 * 160, date: '3h ago', headline: 'Ministers weigh winter energy bill support package amid cold snap warnings across northern England', url: 'https://www.theguardian.com/politics' },
+      { id: 'uk-g-6', sourceId: 'guardian', category: 'Housing', timestamp: Date.now() - 1000 * 60 * 210, date: '3h ago', headline: 'UK house prices edge higher in December as mortgage lenders trim fixed-rate deals', url: 'https://www.theguardian.com/uk/business' },
+
+      // --- BBC NEWS UK ---
+      { id: 'uk-b-1', sourceId: 'bbc', category: 'UK Immigration', timestamp: Date.now() - 1000 * 60 * 20, date: '20m ago', headline: 'Home Office bans all Eritreans from visiting UK in unprecedented clash over migrant returns', url: 'https://www.bbc.co.uk/news' },
+      { id: 'uk-b-2', sourceId: 'bbc', category: 'Online Safety', timestamp: Date.now() - 1000 * 60 * 55, date: '55m ago', headline: 'Ofcom lays out how teenagers can verify age ahead of UK under-16 social media ban', url: 'https://www.bbc.co.uk/news' },
+      { id: 'uk-b-3', sourceId: 'bbc', category: 'Transport', timestamp: Date.now() - 1000 * 60 * 90, date: '1h ago', headline: 'Gatwick announces plan to expand both terminals alongside second runway project', url: 'https://www.bbc.co.uk/news' },
+      { id: 'uk-b-4', sourceId: 'bbc', category: 'Health', timestamp: Date.now() - 1000 * 60 * 130, date: '2h ago', headline: 'Life expectancy in UK rises to highest level on record, ONS figures reveal', url: 'https://www.bbc.co.uk/news' },
+      { id: 'uk-b-5', sourceId: 'bbc', category: 'UK Weather & Travel', timestamp: Date.now() - 1000 * 60 * 185, date: '3h ago', headline: 'Rail operators issue weekend timetable advice ahead of Atlantic gales and frost', url: 'https://www.bbc.co.uk/news/uk' },
+
+      // --- PULSE HK NEWS ---
+      { id: 'hk-p-1', sourceId: 'pulsehk', category: 'UK Diaspora', timestamp: Date.now() - 1000 * 60 * 25, date: '25m ago', headline: 'BNO永居｜曾因售冒牌貨罪成罰款港媽憂永居失敗影響兒子求學', translatedHeadline: 'BNO Settlement | HK mother fined years ago over counterfeit goods fears ILR refusal could disrupt her son’s schooling', url: 'https://pulsehknews.com/20261210bnoilrhomeoffice/' },
+      { id: 'hk-p-2', sourceId: 'pulsehk', category: 'US & Tech', timestamp: Date.now() - 1000 * 60 * 68, date: '1h ago', headline: '黃仁勳赴眾院情報委員會作供承認保安判斷出錯 擬改向海外客戶出租晶片方便追查', translatedHeadline: 'Jensen Huang testifies before House Intelligence Committee, admits security misjudgment and weighs leasing AI chips', url: 'https://pulsehknews.com/' },
+      { id: 'hk-p-3', sourceId: 'pulsehk', category: 'Overseas HK', timestamp: Date.now() - 1000 * 60 * 120, date: '2h ago', headline: '40海外港人團體公開致函特朗普政府促延長DED計劃', translatedHeadline: '40 overseas Hong Kong diaspora groups send open letter urging US administration to extend DED safe-haven program', url: 'https://pulsehknews.com/' },
+      { id: 'hk-p-4', sourceId: 'pulsehk', category: 'Judiciary', timestamp: Date.now() - 1000 * 60 * 190, date: '3h ago', headline: '47人案｜三終院法官「傾向批准」終極上訴許可押後頒布決定', translatedHeadline: '47 Democrats Case | Three Court of Final Appeal judges indicate inclination to grant leave for final appeal', url: 'https://pulsehknews.com/' },
+
+      // --- i-CABLE NEWS ---
+      { id: 'hk-c-1', sourceId: 'icable', category: 'Data Privacy', timestamp: Date.now() - 1000 * 60 * 18, date: '18m ago', headline: '【有線新聞】位元堂會員資料庫發生資料外洩 已報警並通報私隱專員公署', translatedHeadline: 'Wai Yuen Tong suffers member database leak; company reports incident to police and Privacy Commissioner', url: 'https://www.i-cable.com/category/%e6%96%b0%e8%81%9e%e8%b3%87%e8%a8%8a' },
+      { id: 'hk-c-2', sourceId: 'icable', category: 'Education', timestamp: Date.now() - 1000 * 60 * 64, date: '1h ago', headline: '【有線新聞】大灣區香港學校教育展一連兩日亞博舉行 設即場面試助跨境學童升學', translatedHeadline: 'Greater Bay Area Hong Kong Schools Education Expo opens two-day run at AsiaWorld-Expo with on-site interviews', url: 'https://www.i-cable.com/category/%e6%96%b0%e8%81%9e%e8%b3%87%e8%a8%8a' },
+      { id: 'hk-c-3', sourceId: 'icable', category: 'Healthcare', timestamp: Date.now() - 1000 * 60 * 115, date: '2h ago', headline: '醫管局啟動冬季服務高峰期應對措施 急症室增派人手並擴展遙距醫療診症名額', translatedHeadline: 'Hospital Authority activates winter surge measures, boosting A&E staffing and expanding tele-consultation quotas', url: 'https://www.i-cable.com/category/%e6%96%b0%e8%81%9e%e8%b3%87%e8%a8%8a' },
+      { id: 'hk-c-4', sourceId: 'icable', category: 'Aviation', timestamp: Date.now() - 1000 * 60 * 175, date: '3h ago', headline: '香港國際機場三跑道系統全面運作後首個聖誕高峰 單日客運量料突破18萬人次', translatedHeadline: 'Hong Kong International Airport expects daily passenger volume to top 180,000 during peak holiday travel', url: 'https://www.i-cable.com/category/%e6%96%b0%e8%81%9e%e8%b3%87%e8%a8%8a' },
+
+      // --- NHK NEWS WEB EASY ---
+      { id: 'jp-n-1', sourceId: 'nhk', category: 'Defense', timestamp: Date.now() - 1000 * 60 * 22, date: '22m ago', headline: '日本政府 新しい防衛の計画をまとめる 5年間で約60兆円の予算を検討', translatedHeadline: 'Japanese government compiles new defense plan, weighing roughly 60 trillion yen budget over five years', url: 'https://news.web.nhk/news/easy/' },
+      { id: 'jp-n-2', sourceId: 'nhk', category: 'Economy', timestamp: Date.now() - 1000 * 60 * 70, date: '1h ago', headline: '働く人の「実質賃金」10か月連続で前の年より増える', translatedHeadline: 'Workers’ inflation-adjusted "real wages" rise year-on-year for the 10th consecutive month', url: 'https://news.web.nhk/news/easy/' },
+      { id: 'jp-n-3', sourceId: 'nhk', category: 'Environment', timestamp: Date.now() - 1000 * 60 * 140, date: '2h ago', headline: '北海道の湖に冬の鳥「ハクチョウ」が1万羽以上飛んでくる', translatedHeadline: 'More than 10,000 winter migratory swans arrive at lakes in Hokkaido', url: 'https://news.web.nhk/news/easy/' },
+      { id: 'jp-n-4', sourceId: 'nhk', category: 'Culture', timestamp: Date.now() - 1000 * 60 * 205, date: '3h ago', headline: '新しい年の動物「ひつじ」のこけしを作る', translatedHeadline: 'Making traditional kokeshi dolls of the zodiac animal "Sheep" for the new year', url: 'https://news.web.nhk/news/easy/' },
+
+      // --- THE KOREA TIMES ---
+      { id: 'kr-kt-1', sourceId: 'koreatimes', category: 'Energy Policy', timestamp: Date.now() - 1000 * 60 * 19, date: '19m ago', headline: 'Korea cuts fuel price caps by W60 per liter, ending 5-month freeze', url: 'https://www.koreatimes.co.kr/economy/policy/20261211/korea-cuts-fuel-price-caps-by-w60-per-liter-ending-5-month-freeze' },
+      { id: 'kr-kt-2', sourceId: 'koreatimes', category: 'Corporate', timestamp: Date.now() - 1000 * 60 * 62, date: '1h ago', headline: 'Hanjin Group chairman reclaims top shareholder status in Hanjin KAL ahead of Asiana integration', url: 'https://www.koreatimes.co.kr/latest' },
+      { id: 'kr-kt-3', sourceId: 'koreatimes', category: 'Tech & AI', timestamp: Date.now() - 1000 * 60 * 118, date: '2h ago', headline: 'AI demand remains strong with rise of AI agents and sovereign AI, says KCCI Chairman Chey Tae-won', url: 'https://www.koreatimes.co.kr/latest' },
+      { id: 'kr-kt-4', sourceId: 'koreatimes', category: 'Retail', timestamp: Date.now() - 1000 * 60 * 170, date: '3h ago', headline: 'Uniqlo’s S. Korea sales top $1.5 bil. in fiscal 2026, marking milestone two decades after market entry', url: 'https://www.koreatimes.co.kr/latest' },
+
+      // --- THE KOREA HERALD ---
+      { id: 'kr-kh-1', sourceId: 'koreaherald', category: 'Presidency', timestamp: Date.now() - 1000 * 60 * 28, date: '28m ago', headline: 'New address, Mr. President? Lee registers Cheong Wa Dae as home at local community center', url: 'https://www.koreaherald.com/article/10966806' },
+      { id: 'kr-kh-2', sourceId: 'koreaherald', category: 'Wearables', timestamp: Date.now() - 1000 * 60 * 80, date: '1h ago', headline: 'Samsung’s AI glasses debut in South Korea amid sold-out preorders with Gentle Monster and Warby Parker', url: 'https://www.koreaherald.com/' },
+      { id: 'kr-kh-3', sourceId: 'koreaherald', category: 'Security', timestamp: Date.now() - 1000 * 60 * 135, date: '2h ago', headline: 'Japan sets $410 billion defence plan as US presses allies to raise military spending', url: 'https://www.koreaherald.com/article/10967289' },
+      { id: 'kr-kh-4', sourceId: 'koreaherald', category: 'Judiciary', timestamp: Date.now() - 1000 * 60 * 195, date: '3h ago', headline: 'Backlash over chief justice impeachment spreads from courts to university law campuses', url: 'https://www.koreaherald.com/' },
+
+      // --- YONHAP NEWS AGENCY ---
+      { id: 'kr-yn-1', sourceId: 'yna', category: 'Markets', timestamp: Date.now() - 1000 * 60 * 12, date: '12m ago', headline: '(2nd LD) Seoul stocks crash over 5 pct on AI funding fears, Fed rate outlook; won weakens', url: 'https://en.yna.co.kr/news' },
+      { id: 'kr-yn-2', sourceId: 'yna', category: 'Politics', timestamp: Date.now() - 1000 * 60 * 50, date: '50m ago', headline: 'Constitutional Court to hold formal justices’ meeting next week over Chief Justice Jo’s impeachment trial', url: 'https://en.yna.co.kr/' },
+      { id: 'kr-yn-3', sourceId: 'yna', category: 'Diplomacy', timestamp: Date.now() - 1000 * 60 * 105, date: '2h ago', headline: 'S. Korea, Australia, Japan discuss regional security and supply chains in 3-way talks', url: 'https://en.yna.co.kr/news' },
+      { id: 'kr-yn-4', sourceId: 'yna', category: 'Corporate', timestamp: Date.now() - 1000 * 60 * 165, date: '3h ago', headline: 'Doosan begins construction of 180 bln-won copper-clad laminate plant in Thailand', url: 'https://en.yna.co.kr/news' },
+
+      // --- NIKKEI CHINESE ---
+      { id: 'asia-nk-1', sourceId: 'nikkei', category: 'Tech Policy', timestamp: Date.now() - 1000 * 60 * 16, date: '16m ago', headline: '中國2027年經濟方針：引領新一輪科技革命，加快構建自主半導體供應鏈', translatedHeadline: 'China’s 2027 economic policy blueprint: Lead a new wave of tech innovation and accelerate domestic semiconductor self-reliance', url: 'https://zh.cn.nikkei.com/' },
+      { id: 'asia-nk-2', sourceId: 'nikkei', category: 'Global Trade', timestamp: Date.now() - 1000 * 60 * 66, date: '1h ago', headline: '中國11月對美出口增40%，增速創5年半新高', translatedHeadline: 'China’s exports to the US surge 40% in November, hitting a 5.5-year growth high', url: 'https://zh.cn.nikkei.com/' },
+      { id: 'asia-nk-3', sourceId: 'nikkei', category: 'Autos', timestamp: Date.now() - 1000 * 60 * 125, date: '2h ago', headline: '本田換帥，將經營託付給49歲軟體定義汽車負責人四竈真人', translatedHeadline: 'Honda names 49-year-old software-defined vehicle chief Makoto Shikama as next president', url: 'https://zh.cn.nikkei.com/' },
+      { id: 'asia-nk-4', sourceId: 'nikkei', category: 'Semiconductors', timestamp: Date.now() - 1000 * 60 * 180, date: '3h ago', headline: '日本Rapidus推遲主力AI半導體量產，2奈米高性能產品延至2028年度以後', translatedHeadline: 'Japan’s Rapidus delays mass production of flagship high-performance 2nm AI chips until fiscal 2028 or later', url: 'https://zh.cn.nikkei.com/' },
+
+      // --- FINANCIAL TIMES (Routes via removepaywall.co) ---
+      { id: 'w-ft-1', sourceId: 'ft', category: 'US Economy', timestamp: Date.now() - 1000 * 60 * 14, date: '14m ago', headline: 'Federal Reserve ignores Donald Trump’s demands for deep interest rate cuts', url: 'https://www.ft.com/content/1c184e65-c6b5-41b0-a15f-faab9e49046f?syn-25a6b1a6=1' },
+      { id: 'w-ft-2', sourceId: 'ft', category: 'Technology', timestamp: Date.now() - 1000 * 60 * 48, date: '48m ago', headline: 'Nvidia hit with grand jury subpoena over Singapore client Megaspeed amid China chip-smuggling probe', url: 'https://www.ft.com/technology' },
+      { id: 'w-ft-3', sourceId: 'ft', category: 'US Fiscal Policy', timestamp: Date.now() - 1000 * 60 * 96, date: '1h ago', headline: 'US budget watchdog warns Washington is heading for fiscal reckoning as debt interest tops $1tn', url: 'https://www.ft.com/world/us' },
+      { id: 'w-ft-4', sourceId: 'ft', category: 'Markets', timestamp: Date.now() - 1000 * 60 * 150, date: '2h ago', headline: 'FTSE 100 outpaces Wall Street’s S&P 500 over one-year and five-year horizons on value rotation', url: 'https://www.ft.com/markets' },
+      { id: 'w-ft-5', sourceId: 'ft', category: 'Global Banking', timestamp: Date.now() - 1000 * 60 * 215, date: '3h ago', headline: 'European lenders accelerate share buybacks as net interest margins prove resilient', url: 'https://www.ft.com/companies' },
+
+      // --- CNBC WORLD ---
+      { id: 'w-cn-1', sourceId: 'cnbc', category: 'Semiconductors', timestamp: Date.now() - 1000 * 60 * 17, date: '17m ago', headline: 'Lawmakers grill Nvidia CEO Jensen Huang on Capitol Hill over AI chips diverted to China', url: 'https://www.cnbc.com/world/?region=world' },
+      { id: 'w-cn-2', sourceId: 'cnbc', category: 'Tech & Space', timestamp: Date.now() - 1000 * 60 * 58, date: '58m ago', headline: 'Tesla and SpaceX call off mega-merger talks following investor pushback', url: 'https://www.cnbc.com/world/?region=world' },
+      { id: 'w-cn-3', sourceId: 'cnbc', category: 'AI Models', timestamp: Date.now() - 1000 * 60 * 112, date: '2h ago', headline: 'Anthropic delays next frontier AI model release to complete additional safety evaluations', url: 'https://www.cnbc.com/world/?region=world' },
+      { id: 'w-cn-4', sourceId: 'cnbc', category: 'Currencies', timestamp: Date.now() - 1000 * 60 * 168, date: '3h ago', headline: 'Yen could strengthen to 130 per dollar by mid-2027 as rate gap narrows, currency strategist says', url: 'https://www.cnbc.com/world/?region=world' }
+    ];
+
+    /**
+     * 4. Weather Cities & Open-Meteo / UK Met Office Configuration
+     */
+    const WEATHER_CITIES = {
+      london: { id: 'london', name: 'London, United Kingdom', lat: 51.5072, lon: -0.1276, timezone: 'Europe/London' },
+      hk: { id: 'hk', name: 'Hong Kong', lat: 22.3193, lon: 114.1694, timezone: 'Asia/Hong_Kong' },
+      tokyo: { id: 'tokyo', name: 'Tokyo, Japan', lat: 35.6762, lon: 139.6503, timezone: 'Asia/Tokyo' },
+      seoul: { id: 'seoul', name: 'Seoul, South Korea', lat: 37.5665, lon: 126.9780, timezone: 'Asia/Seoul' },
+      nyc: { id: 'nyc', name: 'New York, United States', lat: 40.7128, lon: -74.0060, timezone: 'America/New_York' }
+    };
+
+    const WMO_WEATHER_CODES = {
+      0: { icon: '☀️', label: 'Clear Sky' },
+      1: { icon: '🌤️', label: 'Mainly Clear' },
+      2: { icon: '⛅', label: 'Partly Cloudy' },
+      3: { icon: '☁️', label: 'Overcast' },
+      45: { icon: '🌫️', label: 'Foggy' },
+      48: { icon: '🌫️', label: 'Rime Fog' },
+      51: { icon: '🌦️', label: 'Light Drizzle' },
+      53: { icon: '🌦️', label: 'Moderate Drizzle' },
+      55: { icon: '🌧️', label: 'Dense Drizzle' },
+      61: { icon: '🌧️', label: 'Slight Rain' },
+      63: { icon: '🌧️', label: 'Moderate Rain' },
+      65: { icon: '🌧️', label: 'Heavy Rain' },
+      71: { icon: '🌨️', label: 'Light Snow' },
+      73: { icon: '🌨️', label: 'Moderate Snow' },
+      75: { icon: '❄️', label: 'Heavy Snow' },
+      80: { icon: '🌦️', label: 'Rain Showers' },
+      81: { icon: '🌧️', label: 'Moderate Showers' },
+      82: { icon: '⛈️', label: 'Violent Showers' },
+      95: { icon: '⛈️', label: 'Thunderstorm' }
+    };
+
+    /**
+     * 5. Application State
+     */
+    const state = {
+      step: 1,
+      selectedRegionId: null,
+      selectedSourceId: null,
+      articles: [...CURATED_ARTICLES],
+      searchQuery: '',
+      sortOrder: 'latest', // 'latest' | 'oldest' | 'az' | 'za'
+      viewDensity: 'detailed', // 'detailed' | 'compact'
+      bookmarks: new Set(JSON.parse(localStorage.getItem('global_pulse_bookmarks_v2') || '[]')),
+      theme: localStorage.getItem('global_pulse_theme_v1') || 'dark',
+      weatherCityId: 'london',
+      weatherSource: 'open-meteo', // 'open-meteo' | 'met-office'
+      customLocation: null,
+      weatherData: null
+    };
+
+    /**
+     * 6. Utility Helpers
+     */
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function resolveTargetUrl(sourceId, rawUrl) {
+      const url = rawUrl || SOURCES[sourceId]?.homepageUrl || '#';
+      if (sourceId === 'ft' || url.includes('ft.com')) {
+        return `https://removepaywall.co/search?ui=en&url=${encodeURIComponent(url)}`;
+      }
+      return url;
+    }
+
+    function applyTheme(themeName) {
+      state.theme = themeName;
+      const htmlEl = document.documentElement;
+      const iconEl = document.getElementById('themeToggleIcon');
+      const labelEl = document.getElementById('themeToggleLabel');
+
+      if (themeName === 'dark') {
+        htmlEl.classList.add('dark');
+        if (iconEl) iconEl.textContent = '☀️';
+        if (labelEl) labelEl.textContent = 'Light';
+      } else {
+        htmlEl.classList.remove('dark');
+        if (iconEl) iconEl.textContent = '🌙';
+        if (labelEl) labelEl.textContent = 'Dark';
+      }
+
+      try {
+        localStorage.setItem('global_pulse_theme_v1', themeName);
+      } catch (e) {}
+    }
+
+    function updateSavedCount() {
+      const badge = document.getElementById('savedCountBadge');
+      if (badge) badge.textContent = state.bookmarks.size;
+    }
+
+    function toggleBookmark(articleId) {
+      if (state.bookmarks.has(articleId)) {
+        state.bookmarks.delete(articleId);
+      } else {
+        state.bookmarks.add(articleId);
+      }
+      try {
+        localStorage.setItem('global_pulse_bookmarks_v2', JSON.stringify(Array.from(state.bookmarks)));
+      } catch (e) {}
+      updateSavedCount();
+      if (state.step === 3) renderStep3Headlines();
+      renderSavedModalList();
+    }
+
+    function mapWmoWeather(code) {
+      return WMO_WEATHER_CODES[code] || { icon: '⛅', label: 'Partly Cloudy' };
+    }
+
+    /**
+     * 7. Step Navigation (1: Region -> 2: Source -> 3: News Headings)
+     */
+    function goToStep(stepNum, regionId = state.selectedRegionId, sourceId = state.selectedSourceId) {
+      state.step = stepNum;
+      state.selectedRegionId = regionId;
+      state.selectedSourceId = sourceId;
+
+      const step1 = document.getElementById('step1View');
+      const step2 = document.getElementById('step2View');
+      const step3 = document.getElementById('step3View');
+      const subtitle = document.getElementById('headerSubtitle');
+
+      const crumb1 = document.getElementById('crumbStep1');
+      const arrow1 = document.getElementById('crumbArrow1');
+      const crumb2 = document.getElementById('crumbStep2');
+      const arrow2 = document.getElementById('crumbArrow2');
+      const crumb3 = document.getElementById('crumbStep3');
+      const backBtn = document.getElementById('globalBackBtn');
+
+      step1.classList.add('hidden');
+      step2.classList.add('hidden');
+      step3.classList.add('hidden');
+
+      if (stepNum === 1) {
+        step1.classList.remove('hidden');
+        subtitle.textContent = 'Select a region to begin reading';
+        crumb1.textContent = '1. Select Region';
+        arrow1.classList.add('hidden');
+        crumb2.classList.add('hidden');
+        arrow2.classList.add('hidden');
+        crumb3.classList.add('hidden');
+        backBtn.classList.add('hidden');
+        renderStep1Regions();
+      } else if (stepNum === 2 && regionId) {
+        const reg = REGIONS[regionId];
+        step2.classList.remove('hidden');
+        subtitle.textContent = `${reg.flag} ${reg.name} — Select a news source`;
+        crumb1.textContent = `${reg.flag} ${reg.name}`;
+        arrow1.classList.remove('hidden');
+        crumb2.classList.remove('hidden');
+        crumb2.textContent = '2. Select News Source';
+        arrow2.classList.add('hidden');
+        crumb3.classList.add('hidden');
+        backBtn.classList.remove('hidden');
+        renderStep2Sources(regionId);
+      } else if (stepNum === 3 && regionId && sourceId) {
+        const reg = REGIONS[regionId];
+        const src = SOURCES[sourceId];
+        step3.classList.remove('hidden');
+        subtitle.textContent = `${reg.flag} ${src.name}`;
+        crumb1.textContent = `${reg.flag} ${reg.name}`;
+        arrow1.classList.remove('hidden');
+        crumb2.classList.remove('hidden');
+        crumb2.textContent = src.name;
+        arrow2.classList.remove('hidden');
+        crumb3.classList.remove('hidden');
+        backBtn.classList.remove('hidden');
+        state.searchQuery = '';
+        document.getElementById('headingSearchInput').value = '';
+        renderStep3Headlines();
+        syncSourceLiveFeed(sourceId, true);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /**
+     * 8. Render Step 1: Region Cards
+     */
+    function renderStep1Regions() {
+      const grid = document.getElementById('regionCardsGrid');
+      grid.innerHTML = Object.values(REGIONS).map((reg) => {
+        const sourceNames = reg.sourceIds.map((id) => SOURCES[id].name).join(' • ');
+        const totalStories = state.articles.filter((a) => reg.sourceIds.includes(a.sourceId)).length;
+
+        return `
+          <button
+            type="button"
+            data-select-region="${reg.id}"
+            class="group text-left bg-white dark:bg-zinc-900 rounded-2xl border border-stone-200 dark:border-zinc-800 hover:border-indigo-400 dark:hover:border-indigo-500 p-5 sm:p-6 shadow-xs hover:shadow-md transition flex flex-col justify-between gap-4 cursor-pointer"
+          >
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-3xl">${reg.flag}</span>
+                <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-stone-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 group-hover:bg-indigo-50 dark:group-hover:bg-indigo-950/70 group-hover:text-indigo-700 dark:group-hover:text-indigo-300 transition">
+                  ${reg.sourceIds.length} ${reg.sourceIds.length === 1 ? 'Source' : 'Sources'} • ${totalStories} Stories
+                </span>
+              </div>
+              <h3 class="text-lg sm:text-xl font-bold text-zinc-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">
+                ${escapeHtml(reg.name)}
+              </h3>
+              <p class="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed">
+                ${escapeHtml(reg.description)}
+              </p>
+            </div>
+            <div class="pt-3 border-t border-stone-100 dark:border-zinc-800 flex items-center justify-between text-xs">
+              <span class="text-zinc-500 dark:text-zinc-400 truncate pr-2">${escapeHtml(sourceNames)}</span>
+              <span class="font-semibold text-indigo-600 dark:text-indigo-400 group-hover:translate-x-0.5 transition shrink-0">Select →</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('[data-select-region]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          goToStep(2, btn.getAttribute('data-select-region'));
+        });
+      });
+    }
+
+    /**
+     * 9. Render Step 2: News Sources in Selected Region
+     */
+    function renderStep2Sources(regionId) {
+      const reg = REGIONS[regionId];
+      document.getElementById('step2RegionTitle').textContent = `${reg.flag} ${reg.name} — Select News Source`;
+      document.getElementById('step2RegionDesc').textContent = reg.description;
+
+      const grid = document.getElementById('sourceCardsGrid');
+      grid.innerHTML = reg.sourceIds.map((srcId) => {
+        const src = SOURCES[srcId];
+        const count = state.articles.filter((a) => a.sourceId === srcId).length;
+        const isFt = src.id === 'ft';
+
+        return `
+          <button
+            type="button"
+            data-select-source="${src.id}"
+            class="group text-left bg-white dark:bg-zinc-900 rounded-2xl border border-stone-200 dark:border-zinc-800 hover:border-indigo-400 dark:hover:border-indigo-500 p-5 sm:p-6 shadow-xs hover:shadow-md transition flex flex-col justify-between gap-4 cursor-pointer"
+          >
+            <div class="space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-2 px-3 py-1 rounded-xl text-xs font-bold ${src.badgeClass}">
+                  <span class="w-2 h-2 rounded-full ${src.dotClass}"></span>
+                  ${escapeHtml(src.domain)}
+                </span>
+                <span class="text-xs font-semibold text-zinc-500 dark:text-zinc-400">${count} Headings</span>
+              </div>
+              <h3 class="text-xl font-bold text-zinc-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">
+                ${escapeHtml(src.name)}
+              </h3>
+              <p class="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed">
+                ${escapeHtml(src.tagline)}
+              </p>
+            </div>
+            <div class="pt-3 border-t border-stone-100 dark:border-zinc-800 flex items-center justify-between text-xs">
+              <span class="${isFt ? 'font-semibold text-pink-700 dark:text-pink-400' : 'text-zinc-400 dark:text-zinc-500'}">
+                ${isFt ? 'Auto-routes via removepaywall.co' : 'Direct article links'}
+              </span>
+              <span class="font-semibold text-indigo-600 dark:text-indigo-400 group-hover:translate-x-0.5 transition">View Headings →</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('[data-select-source]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          goToStep(3, regionId, btn.getAttribute('data-select-source'));
+        });
+      });
+    }
+
+    /**
+     * 10. Render Step 3: News Headings for Selected Source (Sorted Latest First by Default)
+     */
+    function renderStep3Headlines() {
+      const reg = REGIONS[state.selectedRegionId];
+      const src = SOURCES[state.selectedSourceId];
+      if (!reg || !src) return;
+
+      const isFt = src.id === 'ft';
+      document.getElementById('step3RegionPill').textContent = `${reg.flag} ${reg.name}`;
+      document.getElementById('step3SourceTitle').textContent = src.name;
+      document.getElementById('step3PaywallBadge').classList.toggle('hidden', !isFt);
+      document.getElementById('ftReaderHubBtn').classList.toggle('hidden', !isFt);
+      document.getElementById('step3HomepageLink').href = resolveTargetUrl(src.id, src.homepageUrl);
+
+      const query = state.searchQuery.trim().toLowerCase();
+      let matching = state.articles.filter((a) => {
+        if (a.sourceId !== src.id) return false;
+        if (!query) return true;
+        return (
+          (a.headline && a.headline.toLowerCase().includes(query)) ||
+          (a.translatedHeadline && a.translatedHeadline.toLowerCase().includes(query)) ||
+          (a.category && a.category.toLowerCase().includes(query))
+        );
+      });
+
+      // Sort by time (Latest on top by default) or alphabetically
+      matching = [...matching].sort((a, b) => {
+        if (state.sortOrder === 'latest') {
+          return (b.timestamp || 0) - (a.timestamp || 0);
+        }
+        if (state.sortOrder === 'oldest') {
+          return (a.timestamp || 0) - (b.timestamp || 0);
+        }
+        if (state.sortOrder === 'az') {
+          return a.headline.localeCompare(b.headline);
+        }
+        if (state.sortOrder === 'za') {
+          return b.headline.localeCompare(a.headline);
+        }
+        return 0;
+      });
+
+      document.getElementById('step3HeadingCountBadge').textContent = `${matching.length} ${matching.length === 1 ? 'Heading' : 'Headings'}`;
+
+      const listContainer = document.getElementById('headingsListContainer');
+      const emptyState = document.getElementById('headingsEmptyState');
+
+      if (matching.length === 0) {
+        listContainer.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+
+      listContainer.innerHTML = matching.map((article, index) => {
+        const targetHref = resolveTargetUrl(src.id, article.url);
+        const isSaved = state.bookmarks.has(article.id);
+        const isCompact = state.viewDensity === 'compact';
+
+        if (isCompact) {
+          return `
+            <div class="group bg-white dark:bg-zinc-900 rounded-xl border border-stone-200 dark:border-zinc-800 hover:border-indigo-400 dark:hover:border-indigo-500 px-4 py-3 flex items-center justify-between gap-3 transition">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="text-xs font-bold text-zinc-400 dark:text-zinc-500 w-5 shrink-0">${index + 1}.</span>
+                <a
+                  href="${targetHref}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="text-sm font-semibold text-zinc-900 dark:text-zinc-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 truncate transition"
+                >
+                  ${escapeHtml(article.headline)}
+                </a>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="hidden sm:inline text-[11px] text-zinc-400 dark:text-zinc-500">${escapeHtml(article.date)}</span>
+                <button
+                  type="button"
+                  onclick="toggleBookmark('${article.id}')"
+                  class="p-1.5 rounded-lg text-zinc-400 hover:text-amber-500 hover:bg-stone-100 dark:hover:bg-zinc-800 transition cursor-pointer"
+                  title="${isSaved ? 'Remove bookmark' : 'Save heading'}"
+                >
+                  <svg class="w-4 h-4 ${isSaved ? 'text-amber-500 fill-amber-500' : ''}" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <article class="group bg-white dark:bg-zinc-900 rounded-2xl border border-stone-200 dark:border-zinc-800 hover:border-indigo-400 dark:hover:border-indigo-500 p-4 sm:p-5 shadow-2xs hover:shadow-md transition flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-2 min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span class="font-bold text-zinc-400 dark:text-zinc-500">#${index + 1}</span>
+                <span class="px-2 py-0.5 rounded-md font-semibold bg-stone-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300">
+                  ${escapeHtml(article.category)}
+                </span>
+                <span class="text-zinc-400 dark:text-zinc-500">${escapeHtml(article.date)}</span>
+                ${article.isLive ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">LIVE</span>' : ''}
+                ${isFt ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-pink-50 dark:bg-pink-950/70 text-pink-700 dark:text-pink-300 border border-pink-200 dark:border-pink-800">via removepaywall.co</span>' : ''}
+              </div>
+
+              <a
+                href="${targetHref}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="block font-serif-editorial text-base sm:text-lg font-bold text-zinc-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition leading-snug"
+              >
+                ${escapeHtml(article.headline)}
+              </a>
+
+              ${article.translatedHeadline ? `
+                <p class="text-xs font-medium text-amber-900 dark:text-amber-200 bg-amber-50/90 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800/70 rounded-xl px-3 py-1.5 leading-relaxed">
+                  EN: ${escapeHtml(article.translatedHeadline)}
+                </p>
+              ` : ''}
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0 self-end sm:self-center">
+              <button
+                type="button"
+                onclick="toggleBookmark('${article.id}')"
+                class="p-2 rounded-xl border border-stone-200 dark:border-zinc-700 bg-stone-50 dark:bg-zinc-800 text-zinc-500 hover:text-amber-500 hover:bg-white dark:hover:bg-zinc-700 transition cursor-pointer"
+                title="${isSaved ? 'Remove bookmark' : 'Save heading'}"
+              >
+                <svg class="w-4 h-4 ${isSaved ? 'text-amber-500 fill-amber-500' : ''}" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+                </svg>
+              </button>
+              <a
+                href="${targetHref}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-zinc-900 dark:bg-indigo-600 text-white hover:bg-indigo-600 dark:hover:bg-indigo-500 transition"
+              >
+                <span>${isFt ? 'Read Free' : 'Open Article'}</span>
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                </svg>
+              </a>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    /**
+     * 11. Render Saved Bookmarks Modal List
+     */
+    function renderSavedModalList() {
+      const container = document.getElementById('savedModalList');
+      const savedItems = state.articles.filter((a) => state.bookmarks.has(a.id));
+
+      if (savedItems.length === 0) {
+        container.innerHTML = `<p class="text-sm text-zinc-500 dark:text-zinc-400 text-center py-8">No saved news headings yet. Click the bookmark icon on any headline to save it here.</p>`;
+        return;
+      }
+
+      container.innerHTML = savedItems.map((article) => {
+        const src = SOURCES[article.sourceId];
+        const href = resolveTargetUrl(article.sourceId, article.url);
+        return `
+          <div class="py-3 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400">${escapeHtml(src?.name || '')}</div>
+              <a href="${href}" target="_blank" rel="noopener noreferrer" class="text-sm font-semibold text-zinc-900 dark:text-white hover:underline line-clamp-2">
+                ${escapeHtml(article.headline)}
+              </a>
+            </div>
+            <button
+              type="button"
+              onclick="toggleBookmark('${article.id}')"
+              class="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline shrink-0 cursor-pointer"
+            >
+              Remove
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /**
+     * 12. Live RSS Sync & HTML/XML Feed Parser
+     */
+    function parseRawSourceHtmlOrXml(rawText, sourceId) {
+      const trimmed = rawText.trim();
+      if (!trimmed) return [];
+      const src = SOURCES[sourceId];
+      const extracted = [];
+
+      if (trimmed.startsWith('<?xml') || trimmed.includes('<rss') || trimmed.includes('<feed')) {
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(trimmed, 'text/xml');
+        Array.from(doc.querySelectorAll('item, entry')).forEach((item, idx) => {
+          const title = (item.querySelector('title')?.textContent || '').trim();
+          const link = (item.querySelector('link')?.textContent || item.querySelector('link')?.getAttribute('href') || src.homepageUrl).trim();
+          const pubStr = item.querySelector('pubDate, published, updated')?.textContent || '';
+          const parsedTs = pubStr ? Date.parse(pubStr) : NaN;
+          if (title) {
+            extracted.push({
+              id: `imp-${sourceId}-${idx}-${Date.now()}`,
+              sourceId,
+              category: 'Imported RSS',
+              timestamp: !isNaN(parsedTs) ? parsedTs : Date.now() - idx * 60000,
+              date: pubStr ? pubStr.slice(0, 16) : 'Imported',
+              headline: title,
+              url: link,
+              isLive: true
+            });
+          }
+        });
+        return extracted;
+      }
+
+      const doc = new DOMParser().parseFromString(trimmed, 'text/html');
+      const seen = new Set();
+      Array.from(doc.querySelectorAll('a[href]')).forEach((a, idx) => {
+        const text = (a.textContent || '').replace(/\s+/g, ' ').trim();
+        let href = (a.getAttribute('href') || '').trim();
+        if (text.length < 24 || seen.has(text.toLowerCase())) return;
+        if (href.startsWith('/')) {
+          const base = new URL(src.homepageUrl);
+          href = `${base.origin}${href}`;
+        }
+        if (!href.startsWith('http')) return;
+        seen.add(text.toLowerCase());
+        extracted.push({
+          id: `html-${sourceId}-${idx}-${Date.now()}`,
+          sourceId,
+          category: 'Extracted Headline',
+          timestamp: Date.now() - idx * 60000,
+          date: 'Today',
+          headline: text,
+          url: href,
+          isLive: true
+        });
+      });
+      return extracted.slice(0, 40);
+    }
+
+    async function syncSourceLiveFeed(sourceId, silent = false) {
+      const src = SOURCES[sourceId];
+      if (!src) return;
+
+      const icon = document.getElementById('refreshSourceIcon');
+      const label = document.getElementById('refreshSourceLabel');
+      const statusBar = document.getElementById('liveFetchStatus');
+      const statusText = document.getElementById('liveFetchStatusText');
+
+      if (icon) icon.classList.add('animate-spin');
+      if (label) label.textContent = 'Fetching...';
+
+      let addedCount = 0;
+
+      try {
+        const feedTasks = src.rssFeeds.map(async (feedUrl) => {
+          const apiUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feedUrl)}`;
+          const res = await fetch(apiUrl);
+          if (!res.ok) return [];
+          const json = await res.json();
+          if (json.status !== 'ok' || !Array.isArray(json.items)) return [];
+          return json.items.map((item, idx) => {
+            const parsedTs = item.pubDate ? Date.parse(item.pubDate) : NaN;
+            return {
+              id: `live-${sourceId}-${idx}-${Date.now()}`,
+              sourceId,
+              category: (item.categories && item.categories[0]) || 'Live Dispatch',
+              timestamp: !isNaN(parsedTs) ? parsedTs : Date.now() - idx * 60000,
+              date: (item.pubDate || 'Today').slice(0, 16),
+              headline: (item.title || '').trim(),
+              url: item.link || src.homepageUrl,
+              isLive: true
+            };
+          }).filter((x) => x.headline);
+        });
+
+        const results = await Promise.allSettled(feedTasks);
+        const existingHeadlines = new Set(state.articles.map((a) => a.headline.toLowerCase()));
+
+        results.forEach((r) => {
+          if (r.status === 'fulfilled') {
+            r.value.forEach((item) => {
+              if (!existingHeadlines.has(item.headline.toLowerCase())) {
+                state.articles.unshift(item);
+                existingHeadlines.add(item.headline.toLowerCase());
+                addedCount++;
+              }
+            });
+          }
+        });
+
+        if (state.step === 3 && state.selectedSourceId === sourceId) {
+          renderStep3Headlines();
+          if (!silent || addedCount > 0) {
+            statusBar.classList.remove('hidden');
+            statusText.textContent = addedCount > 0
+              ? `Added ${addedCount} live headlines from ${src.name} (sorted latest on top).`
+              : `Showing latest edition for ${src.name}.`;
+          }
+        }
+      } catch (e) {
+        if (!silent && statusBar) {
+          statusBar.classList.remove('hidden');
+          statusText.textContent = `Showing curated edition for ${src.name}.`;
+        }
+      } finally {
+        if (icon) icon.classList.remove('animate-spin');
+        if (label) label.textContent = 'Fetch More Live';
+      }
+    }
+
+    /**
+     * 13. Weather System: Open-Meteo & UK Met Office (ukmo_seamless) + Granular Geolocation
+     */
+    async function loadWeatherForCity(cityId) {
+      state.weatherCityId = cityId;
+      const city = cityId === 'custom' && state.customLocation
+        ? state.customLocation
+        : (WEATHER_CITIES[cityId] || WEATHER_CITIES.london);
+
+      const isMetOffice = state.weatherSource === 'met-office';
+      const modelParam = isMetOffice ? '&models=ukmo_seamless' : '';
+      const apiUrl = `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&hourly=temperature_2m,precipitation_probability,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max&timezone=auto&forecast_days=10${modelParam}`;
+
+      try {
+        const res = await fetch(apiUrl);
+        if (!res.ok) throw new Error('Weather API unavailable');
+        const data = await res.json();
+
+        const currentCode = data.current?.weather_code ?? 2;
+        const currentMeta = mapWmoWeather(currentCode);
+
+        // Slice hourly forecast from current local hour through midnight (00:00)
+        const hourlyTimes = data.hourly?.time || [];
+        const currentIsoHour = (data.current?.time || '').slice(0, 13);
+        let startIdx = hourlyTimes.findIndex((t) => t.slice(0, 13) >= currentIsoHour);
+        if (startIdx < 0) startIdx = 0;
+
+        const hourlyToMidnight = [];
+        for (let i = startIdx; i < hourlyTimes.length; i++) {
+          const timeStr = hourlyTimes[i];
+          const hourLabel = timeStr.slice(11, 16);
+          const meta = mapWmoWeather(data.hourly.weather_code[i]);
+          hourlyToMidnight.push({
+            time: i === startIdx ? 'Now' : hourLabel,
+            temp: Math.round(data.hourly.temperature_2m[i]),
+            precip: data.hourly.precipitation_probability?.[i] ?? 0,
+            wind: Math.round(data.hourly.wind_speed_10m?.[i] ?? 0),
+            icon: meta.icon,
+            label: meta.label
+          });
+          if (i > startIdx && hourLabel === '00:00') break;
+          if (hourlyToMidnight.length >= 25) break;
+        }
+
+        // Build 10-day forecast array
+        const dailyTimes = data.daily?.time || [];
+        const daily10 = dailyTimes.slice(0, 10).map((dateStr, idx) => {
+          const d = new Date(`${dateStr}T12:00:00`);
+          const dayName = idx === 0
+            ? 'Today'
+            : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+          const meta = mapWmoWeather(data.daily.weather_code[idx]);
+          return {
+            dayName,
+            icon: meta.icon,
+            label: meta.label,
+            minTemp: Math.round(data.daily.temperature_2m_min[idx]),
+            maxTemp: Math.round(data.daily.temperature_2m_max[idx]),
+            precip: data.daily.precipitation_probability_max?.[idx] ?? 0,
+            wind: Math.round(data.daily.wind_speed_10m_max?.[idx] ?? 0)
+          };
+        });
+
+        state.weatherData = {
+          cityName: city.name,
+          sourceLabel: isMetOffice ? 'UK Met Office (UKMO)' : 'Open-Meteo',
+          temp: Math.round(data.current.temperature_2m),
+          feelsLike: Math.round(data.current.apparent_temperature),
+          wind: Math.round(data.current.wind_speed_10m),
+          humidity: Math.round(data.current.relative_humidity_2m),
+          icon: currentMeta.icon,
+          condition: currentMeta.label,
+          updatedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          hourly: hourlyToMidnight,
+          daily: daily10
+        };
+      } catch (err) {
+        // Fallback weather if offline
+        state.weatherData = {
+          cityName: city.name,
+          sourceLabel: isMetOffice ? 'UK Met Office (UKMO)' : 'Open-Meteo',
+          temp: 8,
+          feelsLike: 6,
+          wind: 14,
+          humidity: 76,
+          icon: '⛅',
+          condition: 'Partly Cloudy',
+          updatedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          hourly: [
+            { time: 'Now', temp: 8, precip: 10, wind: 14, icon: '⛅', label: 'Partly Cloudy' },
+            { time: '20:00', temp: 7, precip: 10, wind: 13, icon: '☁️', label: 'Overcast' },
+            { time: '22:00', temp: 6, precip: 15, wind: 12, icon: '☁️', label: 'Overcast' },
+            { time: '00:00', temp: 5, precip: 15, wind: 11, icon: '🌤️', label: 'Clear Intervals' }
+          ],
+          daily: Array.from({ length: 10 }, (_, i) => ({
+            dayName: i === 0 ? 'Today' : `Day +${i}`,
+            icon: i % 3 === 0 ? '🌦️' : '⛅',
+            label: i % 3 === 0 ? 'Light Showers' : 'Partly Cloudy',
+            minTemp: 4 + (i % 3),
+            maxTemp: 9 + (i % 4),
+            precip: (i % 4) * 15,
+            wind: 12 + (i % 6)
+          }))
+        };
+      }
+
+      renderWeatherHeaderAndModal();
+    }
+
+    function renderWeatherHeaderAndModal() {
+      const w = state.weatherData;
+      if (!w) return;
+
+      const isMetOffice = state.weatherSource === 'met-office';
+
+      // Top Header Pill
+      document.getElementById('weatherTodayIcon').textContent = w.icon;
+      document.getElementById('weatherTodayTemp').textContent = `${w.temp}°C`;
+      document.getElementById('weatherTodayDesc').textContent = `${w.cityName.split(',')[0]} • ${w.condition}`;
+      document.getElementById('weatherSourceHeaderLabel').textContent = isMetOffice ? 'Met Office' : 'Open-Meteo';
+
+      // Modal Header & Source Toggle State
+      document.getElementById('weatherModalCityTitle').textContent = w.cityName;
+      document.getElementById('weatherModalUpdated').textContent = `Updated ${w.updatedAt} • ${w.sourceLabel}`;
+      document.getElementById('modalWeatherSourceBadge').textContent = w.sourceLabel;
+      document.getElementById('weatherModalFooterSource').textContent = isMetOffice
+        ? 'Forecast powered by UK Met Office (UKMO Seamless Model)'
+        : 'Forecast powered by Open-Meteo Global Model';
+
+      const omBtn = document.getElementById('sourceOpenMeteoBtn');
+      const moBtn = document.getElementById('sourceMetOfficeBtn');
+      const moLink = document.getElementById('metOfficeDirectLink');
+
+      if (isMetOffice) {
+        moBtn.className = 'px-3 py-1 rounded-lg text-xs font-semibold bg-white text-sky-950 shadow-xs transition cursor-pointer';
+        omBtn.className = 'px-3 py-1 rounded-lg text-xs font-medium text-sky-100 hover:text-white transition cursor-pointer';
+        moLink.classList.remove('hidden');
+      } else {
+        omBtn.className = 'px-3 py-1 rounded-lg text-xs font-semibold bg-white text-sky-950 shadow-xs transition cursor-pointer';
+        moBtn.className = 'px-3 py-1 rounded-lg text-xs font-medium text-sky-100 hover:text-white transition cursor-pointer';
+        moLink.classList.add('hidden');
+      }
+
+      // Current Condition Summary Cards
+      document.getElementById('modalCurrentIcon').textContent = w.icon;
+      document.getElementById('modalCurrentTemp').textContent = `${w.temp}°C`;
+      document.getElementById('modalCurrentCondition').textContent = w.condition;
+      document.getElementById('modalFeelsLike').textContent = `${w.feelsLike}°C`;
+      document.getElementById('modalWindSpeed').textContent = `${w.wind} km/h`;
+      document.getElementById('modalHumidity').textContent = `${w.humidity}%`;
+
+      // Hourly Forecast Through Midnight
+      const hourlyGrid = document.getElementById('hourlyForecastGrid');
+      hourlyGrid.innerHTML = w.hourly.map((h, idx) => `
+        <div class="min-w-[82px] p-3 rounded-2xl border ${
+          idx === 0
+            ? 'bg-sky-50 dark:bg-sky-950/60 border-sky-300 dark:border-sky-700'
+            : 'bg-stone-50 dark:bg-zinc-800/80 border-stone-200/80 dark:border-zinc-700'
+        } flex flex-col items-center justify-between gap-1.5 text-center shrink-0">
+          <span class="text-xs font-semibold ${idx === 0 ? 'text-sky-800 dark:text-sky-300' : 'text-zinc-500 dark:text-zinc-400'}">${escapeHtml(h.time)}</span>
+          <span class="text-2xl my-0.5">${h.icon}</span>
+          <span class="text-sm font-bold text-zinc-900 dark:text-white">${h.temp}°C</span>
+          <span class="text-[11px] font-medium text-sky-700 dark:text-sky-300">💧 ${h.precip}%</span>
+          <span class="text-[10px] text-zinc-400">${h.wind} km/h</span>
+        </div>
+      `).join('');
+
+      // 10-Day Extended Forecast
+      const allMins = w.daily.map((d) => d.minTemp);
+      const allMaxs = w.daily.map((d) => d.maxTemp);
+      const globalMin = Math.min(...allMins);
+      const globalMax = Math.max(...allMaxs);
+      const span = Math.max(1, globalMax - globalMin);
+
+      const dailyList = document.getElementById('dailyForecastList');
+      dailyList.innerHTML = w.daily.map((d, idx) => {
+        const leftPct = Math.round(((d.minTemp - globalMin) / span) * 100);
+        const widthPct = Math.max(12, Math.round(((d.maxTemp - d.minTemp) / span) * 100));
+
+        return `
+          <div class="px-4 py-3 flex items-center justify-between gap-3 ${idx === 0 ? 'bg-sky-50/40 dark:bg-sky-950/30' : ''}">
+            <div class="w-28 sm:w-32 shrink-0">
+              <div class="text-xs sm:text-sm font-semibold text-zinc-900 dark:text-white">${escapeHtml(d.dayName)}</div>
+              <div class="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">${escapeHtml(d.label)}</div>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-xl">${d.icon}</span>
+              <span class="text-xs font-medium text-sky-700 dark:text-sky-300 w-10">💧${d.precip}%</span>
+            </div>
+
+            <div class="flex items-center gap-2.5 flex-1 max-w-[220px]">
+              <span class="text-xs font-medium text-zinc-500 dark:text-zinc-400 w-8 text-right">${d.minTemp}°</span>
+              <div class="flex-1 h-2 rounded-full bg-stone-200 dark:bg-zinc-700 relative overflow-hidden">
+                <div
+                  class="absolute top-0 bottom-0 rounded-full bg-gradient-to-r from-sky-400 to-amber-400"
+                  style="left: ${leftPct}%; width: ${widthPct}%;"
+                ></div>
+              </div>
+              <span class="text-xs font-bold text-zinc-900 dark:text-white w-8">${d.maxTemp}°</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /**
+     * 14. Precise Browser Geolocation with Granular Borough/Town Resolution (e.g., Kingston upon Thames)
+     */
+    function detectUserPreciseLocation() {
+      if (!navigator.geolocation) {
+        loadWeatherForCity('london');
+        return;
+      }
+
+      const pinIcon = document.getElementById('locationPinIcon');
+      if (pinIcon) pinIcon.classList.add('animate-bounce');
+
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          const lat = pos.coords.latitude;
+          const lon = pos.coords.longitude;
+          let resolvedName = `My Location (${lat.toFixed(2)}°, ${lon.toFixed(2)}°)`;
+
+          // Reverse geocode using OpenStreetMap Nominatim + BigDataCloud to extract exact borough/town (e.g., Kingston upon Thames)
+          try {
+            const [nomRes, bdcRes] = await Promise.allSettled([
+              fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=14&addressdetails=1`, {
+                headers: { 'Accept-Language': 'en' }
+              }),
+              fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`)
+            ]);
+
+            let boroughOrTown = '';
+            let countryCode = '';
+
+            if (nomRes.status === 'fulfilled' && nomRes.value.ok) {
+              const nomJson = await nomRes.value.json();
+              const addr = nomJson.address || {};
+              boroughOrTown =
+                addr.borough ||
+                addr.town ||
+                addr.suburb ||
+                addr.city_district ||
+                addr.municipality ||
+                addr.village ||
+                addr.city ||
+                '';
+              countryCode = (addr.country_code || '').toUpperCase();
+            }
+
+            if (!boroughOrTown && bdcRes.status === 'fulfilled' && bdcRes.value.ok) {
+              const geoJson = await bdcRes.value.json();
+              const adminList = Array.isArray(geoJson.localityInfo?.administrative)
+                ? geoJson.localityInfo.administrative
+                : [];
+              // Prefer borough/district level (adminLevel 6-8) over broad metropolitan region ("Greater London")
+              const granularAdmin = adminList.find(
+                (a) => a.name && a.name !== 'Greater London' && (a.adminLevel >= 6 || a.order >= 6)
+              );
+              boroughOrTown =
+                (granularAdmin && granularAdmin.name) ||
+                geoJson.locality ||
+                geoJson.city ||
+                geoJson.principalSubdivision ||
+                '';
+              countryCode = countryCode || geoJson.countryCode || geoJson.countryName || '';
+            }
+
+            if (boroughOrTown) {
+              resolvedName = countryCode ? `${boroughOrTown}, ${countryCode}` : boroughOrTown;
+            }
+          } catch (e) {
+            // Keep coordinate label if reverse geocoding is offline
+          }
+
+          state.customLocation = {
+            id: 'custom',
+            name: resolvedName,
+            lat,
+            lon
+          };
+
+          const selectEl = document.getElementById('weatherCitySelect');
+          const customOpt = selectEl.querySelector('option[value="custom"]');
+          if (customOpt) {
+            customOpt.textContent = `📍 ${resolvedName}`;
+            customOpt.classList.remove('hidden');
+          }
+          selectEl.value = 'custom';
+
+          if (pinIcon) pinIcon.classList.remove('animate-bounce');
+          loadWeatherForCity('custom');
+        },
+        () => {
+          if (pinIcon) pinIcon.classList.remove('animate-bounce');
+          loadWeatherForCity(state.weatherCityId || 'london');
+        },
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 300000 }
+      );
+    }
+
+    /**
+     * 15. Event Wiring & App Bootstrapping
+     */
+    document.addEventListener('DOMContentLoaded', () => {
+      // Apply saved or default Dark theme immediately
+      applyTheme(state.theme);
+
+      // Theme Toggle Button
+      document.getElementById('themeToggleBtn').addEventListener('click', () => {
+        applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+      });
+
+      // Step Navigation & Breadcrumbs
+      document.getElementById('brandHomeBtn').addEventListener('click', () => goToStep(1));
+      document.getElementById('crumbStep1').addEventListener('click', () => goToStep(1));
+      document.getElementById('crumbStep2').addEventListener('click', () => {
+        if (state.selectedRegionId) goToStep(2, state.selectedRegionId);
+      });
+      document.getElementById('step2BackBtn').addEventListener('click', () => goToStep(1));
+      document.getElementById('step3BackBtn').addEventListener('click', () => {
+        if (state.selectedRegionId) goToStep(2, state.selectedRegionId);
+      });
+      document.getElementById('globalBackBtn').addEventListener('click', () => {
+        if (state.step === 3) goToStep(2, state.selectedRegionId);
+        else if (state.step === 2) goToStep(1);
+      });
+
+      // Step 3 Search, Sort, View Density & Live Refresh
+      document.getElementById('headingSearchInput').addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        renderStep3Headlines();
+      });
+
+      document.getElementById('clearHeadingSearchBtn').addEventListener('click', () => {
+        state.searchQuery = '';
+        document.getElementById('headingSearchInput').value = '';
+        renderStep3Headlines();
+      });
+
+      // Sort Button Cycle: Latest -> Oldest -> A-Z -> Z-A
+      const sortModes = [
+        { id: 'latest', label: 'Sort: Latest' },
+        { id: 'oldest', label: 'Sort: Oldest' },
+        { id: 'az', label: 'Sort: A → Z' },
+        { id: 'za', label: 'Sort: Z → A' }
+      ];
+      document.getElementById('sortHeadingsBtn').addEventListener('click', () => {
+        const currentIdx = sortModes.findIndex((m) => m.id === state.sortOrder);
+        const nextMode = sortModes[(currentIdx + 1) % sortModes.length];
+        state.sortOrder = nextMode.id;
+        document.getElementById('sortHeadingsLabel').textContent = nextMode.label;
+        renderStep3Headlines();
+      });
+
+      // Detailed vs Compact List Toggle
+      const detailedBtn = document.getElementById('viewDetailedBtn');
+      const compactBtn = document.getElementById('viewCompactBtn');
+      detailedBtn.addEventListener('click', () => {
+        state.viewDensity = 'detailed';
+        detailedBtn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-2xs transition cursor-pointer';
+        compactBtn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white transition cursor-pointer';
+        renderStep3Headlines();
+      });
+      compactBtn.addEventListener('click', () => {
+        state.viewDensity = 'compact';
+        compactBtn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-2xs transition cursor-pointer';
+        detailedBtn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white transition cursor-pointer';
+        renderStep3Headlines();
+      });
+
+      document.getElementById('refreshSourceBtn').addEventListener('click', () => {
+        if (state.selectedSourceId) syncSourceLiveFeed(state.selectedSourceId, false);
+      });
+
+      // Import Feed Modal Controls
+      const importModal = document.getElementById('importModal');
+      document.getElementById('openImportModalBtn').addEventListener('click', () => importModal.classList.remove('hidden'));
+      document.getElementById('closeImportModalBtn').addEventListener('click', () => importModal.classList.add('hidden'));
+      document.getElementById('cancelImportBtn').addEventListener('click', () => importModal.classList.add('hidden'));
+      document.getElementById('runImportBtn').addEventListener('click', () => {
+        const raw = document.getElementById('importFeedTextarea').value;
+        if (!state.selectedSourceId) return;
+        const items = parseRawSourceHtmlOrXml(raw, state.selectedSourceId);
+        if (items.length > 0) {
+          state.articles = [...items, ...state.articles];
+          renderStep3Headlines();
+          document.getElementById('liveFetchStatusText').textContent = `Imported ${items.length} headlines.`;
+        }
+        importModal.classList.add('hidden');
+      });
+
+      // Saved Bookmarks Modal Controls
+      const savedModal = document.getElementById('savedModal');
+      document.getElementById('openSavedModalBtn').addEventListener('click', () => {
+        renderSavedModalList();
+        savedModal.classList.remove('hidden');
+      });
+      document.getElementById('closeSavedModalBtn').addEventListener('click', () => savedModal.classList.add('hidden'));
+      savedModal.addEventListener('click', (e) => {
+        if (e.target.id === 'savedModal') savedModal.classList.add('hidden');
+      });
+
+      // Weather Modal & Source Switcher Controls
+      const weatherModal = document.getElementById('weatherModal');
+      const openWeather = () => weatherModal.classList.remove('hidden');
+      const closeWeather = () => weatherModal.classList.add('hidden');
+
+      document.getElementById('weatherTriggerBtn').addEventListener('click', openWeather);
+      document.getElementById('closeWeatherModalBtn').addEventListener('click', closeWeather);
+      document.getElementById('weatherModalDoneBtn').addEventListener('click', closeWeather);
+      weatherModal.addEventListener('click', (e) => {
+        if (e.target.id === 'weatherModal') closeWeather();
+      });
+
+      document.getElementById('weatherCitySelect').addEventListener('change', (e) => {
+        loadWeatherForCity(e.target.value);
+      });
+
+      document.getElementById('detectLocationHeaderBtn').addEventListener('click', detectUserPreciseLocation);
+      document.getElementById('detectLocationModalBtn').addEventListener('click', detectUserPreciseLocation);
+
+      document.getElementById('weatherSourceHeaderBtn').addEventListener('click', () => {
+        state.weatherSource = state.weatherSource === 'open-meteo' ? 'met-office' : 'open-meteo';
+        loadWeatherForCity(state.weatherCityId);
+      });
+
+      document.getElementById('sourceOpenMeteoBtn').addEventListener('click', () => {
+        state.weatherSource = 'open-meteo';
+        loadWeatherForCity(state.weatherCityId);
+      });
+
+      document.getElementById('sourceMetOfficeBtn').addEventListener('click', () => {
+        state.weatherSource = 'met-office';
+        loadWeatherForCity(state.weatherCityId);
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeWeather();
+          savedModal.classList.add('hidden');
+          importModal.classList.add('hidden');
+        }
+      });
+
+      // Start on Step 1 (Select Region) & load weather (auto-detect precise location if permission already granted)
+      updateSavedCount();
+      goToStep(1);
+      if (navigator.permissions && navigator.permissions.query) {
+        navigator.permissions.query({ name: 'geolocation' }).then((perm) => {
+          if (perm.state === 'granted') {
+            detectUserPreciseLocation();
+          } else {
+            loadWeatherForCity('london');
+          }
+        }).catch(() => loadWeatherForCity('london'));
+      } else {
+        loadWeatherForCity('london');
+      }
+    });
+  </script>
+</body>
+</html>
